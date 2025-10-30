@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#667eea">
+  <meta name="description" content="快速计算股票/资产价格回升所需涨幅">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="涨跌速算">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><rect width='200' height='200' fill='%23667eea'/><text x='100' y='130' font-size='100' text-anchor='middle' fill='white' font-family='Arial'>📊</text></svg>">
+  <title>涨跌回升速算器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 24px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .card { 
+      max-width: 600px;
+      width: 100%;
+      border-radius: 16px;
+      padding: 32px;
+      background: white;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 8px;
+    }
+    h1 { 
+      font-size: 28px;
+      margin: 0;
+      color: #1f2937;
+      font-weight: 700;
+    }
+    .install-btn {
+      display: none;
+      padding: 8px 16px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      white-space: nowrap;
+    }
+    .install-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    .subtitle {
+      color: #6b7280;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+    .pwa-badge {
+      display: inline-block;
+      background: #10b981;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .input-group { 
+      margin-bottom: 20px;
+    }
+    label { 
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #374151;
+      font-size: 14px;
+    }
+    .input-wrapper {
+      position: relative;
+    }
+    input { 
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: all 0.2s;
+      background: #f9fafb;
+    }
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    .input-suffix {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #9ca3af;
+      font-weight: 500;
+      pointer-events: none;
+    }
+    .row { 
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .btn { 
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .btn-primary { 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+    .btn-secondary { 
+      background: white;
+      color: #6b7280;
+      border: 2px solid #e5e7eb;
+    }
+    .btn-secondary:hover {
+      background: #f9fafb;
+      border-color: #d1d5db;
+    }
+    .result { 
+      margin-top: 24px;
+      padding: 20px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-radius: 12px;
+      border: 2px solid #bae6fd;
+      min-height: 80px;
+      animation: fadeIn 0.3s;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(186, 230, 253, 0.5);
+    }
+    .result-item:last-child {
+      border-bottom: none;
+    }
+    .result-label {
+      color: #0369a1;
+      font-weight: 500;
+      font-size: 15px;
+    }
+    .result-value {
+      color: #0c4a6e;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    .highlight {
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-color: #fbbf24;
+      padding: 16px 20px;
+    }
+    .highlight .result-value {
+      color: #92400e;
+      font-size: 22px;
+    }
+    .muted { 
+      color: #6b7280;
+      font-size: 13px;
+      margin-top: 12px;
+      line-height: 1.5;
+      padding-top: 12px;
+      border-top: 1px dashed #bae6fd;
+    }
+    .error {
+      background: #fee;
+      border-color: #fca5a5;
+      color: #991b1b;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .initial-state {
+      background: #f9fafb;
+      border: 2px dashed #e5e7eb;
+      color: #6b7280;
+      text-align: center;
+      padding: 24px;
+    }
+    .formula {
+      background: white;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2937;
+      color: white;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      z-index: 1000;
+      animation: slideDown 0.3s;
+      display: none;
+    }
+    @keyframes slideDown {
+      from { transform: translate(-50%, -100%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    @media (max-width: 480px) {
+      body { padding: 16px; }
+      .card { padding: 24px 20px; }
+      h1 { font-size: 24px; }
+      .row { grid-template-columns: 1fr; }
+      .header { flex-direction: column; gap: 12px; }
+      .install-btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">✓ 已保存到主屏幕</div>
+
+  <div class="card">
+    <div class="header">
+      <div>
+        <h1>📊 涨跌回升速算器</h1>
+      </div>
+      <button class="install-btn" id="installBtn">📲 安装应用</button>
+    </div>
+    <div class="subtitle">
+      快速计算股票/资产价格回升所需涨幅
+      <span class="pwa-badge">PWA</span>
+    </div>
+
+```
+<div class="input-group">
+  <label>原价 (A)</label>
+  <div class="input-wrapper">
+    <input id="price" type="number" step="0.01" value="100" placeholder="输入原始价格">
+    <span class="input-suffix">元</span>
+  </div>
+</div>
+
+<div class="row">
+  <div class="input-group">
+    <label>下跌幅度 (Δ)</label>
+    <div class="input-wrapper">
+      <input id="drop" type="number" step="0.01" value="5" placeholder="跌幅百分比">
+      <span class="input-suffix">%</span>
+    </div>
+  </div>
+  <div class="input-group">
+    <label>回升比例 (r)</label>
+    <div class="input-wrapper">
+      <input id="recover" type="number" step="0.01" value="70" placeholder="回升百分比">
+      <span class="input-suffix">%</span>
+    </div>
+  </div>
+</div>
+
+<div class="btn-group">
+  <button class="btn btn-primary" onclick="calc()">🧮 立即计算</button>
+  <button class="btn btn-secondary" onclick="resetForm()">🔄 重置</button>
+</div>
+
+<div class="result initial-state" id="out">
+  <div style="font-size: 16px; margin-bottom: 8px;">📝 等待输入参数</div>
+  <div style="font-size: 13px; color: #9ca3af;">设置参数后点击【立即计算】查看结果</div>
+</div>
+```
+
+  </div>
+
+<script>
+// PWA 安装功能
+let deferredPrompt;
+const installBtn = document.getElementById('installBtn');
+const toast = document.getElementById('toast');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = 'block';
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) {
+    showToast('请使用浏览器的"添加到主屏幕"功能');
+    return;
+  }
+  
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  
+  if (outcome === 'accepted') {
+    showToast('✓ 安装成功！');
+  }
+  
+  deferredPrompt = null;
+  installBtn.style.display = 'none';
+});
+
+window.addEventListener('appinstalled', () => {
+  showToast('✓ 应用已安装到主屏幕');
+  installBtn.style.display = 'none';
+});
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+  }, 3000);
+}
+
+// 注册 Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(
+      (registration) => console.log('SW registered'),
+      (err) => console.log('SW registration failed')
+    );
+  });
+}
+
+// 计算功能
+function round(n, decimals = 4) { 
+  const factor = Math.pow(10, decimals);
+  return Math.round(n * factor) / factor;
+}
+
+function calc() {
+  const A = parseFloat(document.getElementById('price').value);
+  const d = parseFloat(document.getElementById('drop').value);
+  const r = parseFloat(document.getElementById('recover').value);
+
+  if (isNaN(A) || isNaN(d) || isNaN(r)) {
+    document.getElementById('out').innerHTML = '<div class="error">⚠️ 请输入有效的数字</div>';
+    document.getElementById('out').className = 'result';
+    return;
+  }
+  
+  if (A <= 0) {
+    document.getElementById('out').innerHTML = '<div class="error">⚠️ 原价必须大于 0</div>';
+    document.getElementById('out').className = 'result';
+    return;
+  }
+  
+  if (d < 0 || d >= 100) {
+    document.getElementById('out').innerHTML = '<div class="error">⚠️ 下跌幅度必须在 0-100% 之间</div>';
+    document.getElementById('out').className = 'result';
+    return;
+  }
+  
+  if (r < 0 || r > 100) {
+    document.getElementById('out').innerHTML = '<div class="error">⚠️ 回升比例建议在 0-100% 之间</div>';
+    document.getElementById('out').className = 'result';
+    return;
+  }
+
+  const priceAfterDrop = A * (1 - d/100);
+  const dropAmount = A * d/100;
+  const recoverAmount = dropAmount * r/100;
+  const actualRisePct = recoverAmount / priceAfterDrop * 100;
+  const newPrice = priceAfterDrop + recoverAmount;
+  const gapToOriginal = A - newPrice;
+  const gapPct = (gapToOriginal / A) * 100;
+
+  document.getElementById('out').className = 'result';
+  document.getElementById('out').innerHTML = `
+    <div class="result-item">
+      <span class="result-label">📉 跌后价格</span>
+      <span class="result-value">${round(priceAfterDrop, 2)} 元</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">💵 下跌金额</span>
+      <span class="result-value">${round(dropAmount, 2)} 元</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">📈 回升金额</span>
+      <span class="result-value">${round(recoverAmount, 2)} 元</span>
+    </div>
+    <div class="result-item highlight">
+      <span class="result-label">⚡ 实际涨幅</span>
+      <span class="result-value">${round(actualRisePct, 2)}%</span>
+    </div>
+    <div class="result-item">
+      <span class="result-label">💰 回升后价格</span>
+      <span class="result-value">${round(newPrice, 2)} 元</span>
+    </div>
+    ${gapToOriginal > 0.01 ? `
+    <div class="result-item">
+      <span class="result-label">📊 距原价差距</span>
+      <span class="result-value" style="color: #dc2626;">${round(gapToOriginal, 2)} 元 (${round(gapPct, 2)}%)</span>
+    </div>
+    ` : ''}
+    <div class="muted">
+      💡 <strong>核心公式：</strong>实际涨幅% = (Δ × r) / (100 - Δ)
+      <div class="formula">
+        ${round(actualRisePct, 2)}% = (${d}% × ${r}%) / (100% - ${d}%)
+      </div>
+      <div style="margin-top: 8px;">
+        📌 跌幅越大，回升到同样水平所需涨幅越高
+      </div>
+    </div>
+  `;
+}
+
+function resetForm() {
+  document.getElementById('price').value = 100;
+  document.getElementById('drop').value = 5;
+  document.getElementById('recover').value = 70;
+  document.getElementById('out').className = 'result initial-state';
+  document.getElementById('out').innerHTML = `
+    <div style="font-size: 16px; margin-bottom: 8px;">📝 已重置参数</div>
+    <div style="font-size: 13px; color: #9ca3af;">点击【立即计算】查看结果</div>
+  `;
+}
+
+// 支持回车键
+document.addEventListener('DOMContentLoaded', function() {
+  const inputs = document.querySelectorAll('input');
+  inputs.forEach(input => {
+    input.addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        calc();
+      }
+    });
+  });
+});
+</script>
+
+</body>
+</html>
